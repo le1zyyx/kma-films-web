@@ -36,6 +36,8 @@
       'index.stat.genres': 'genres charted',
       'index.live': 'Live signal',
       'index.liveAria': 'Catalog is connected to the live API',
+      'index.spotlight': 'Spotlight',
+      'index.spotlightAria': 'Spotlight a random film',
 
       'filters.search': 'Search titles, directors, cast',
       'filters.searchAria': 'Search the catalog',
@@ -107,6 +109,7 @@
       'movie.favorite.removed': 'Removed from favorites.',
       'movie.watchlist.added': 'Added to watchlist.',
       'movie.watchlist.removed': 'Removed from watchlist.',
+      'movie.similar': 'Similar films',
 
       'comments.title': 'Reviews',
       'comments.placeholder': 'Share your take on this film',
@@ -255,6 +258,8 @@
       'index.stat.genres': 'жанрів на мапі',
       'index.live': 'Живий сигнал',
       'index.liveAria': 'Каталог підключено до живого API',
+      'index.spotlight': 'Випадковий',
+      'index.spotlightAria': 'Підсвітити випадковий фільм',
 
       'filters.search': 'Пошук за назвою, режисером, акторами',
       'filters.searchAria': 'Пошук у каталозі',
@@ -326,6 +331,7 @@
       'movie.favorite.removed': 'Видалено з обраного.',
       'movie.watchlist.added': 'Додано до списку перегляду.',
       'movie.watchlist.removed': 'Видалено зі списку перегляду.',
+      'movie.similar': 'Схожі фільми',
 
       'comments.title': 'Рецензії',
       'comments.placeholder': 'Поділись думкою про фільм',
@@ -560,17 +566,55 @@
     return safeUrl(movie && movie.poster_url) || FALLBACK_POSTER;
   }
 
+  function genreFallbackLabel(genre) {
+    const key = 'genre.' + String(genre || '').trim().toLowerCase().replace(/\s+/g, '-');
+    const label = t(key);
+    return label === key ? String(genre || '') : label;
+  }
+
+  function buildPosterFallback(movie) {
+    const cover = el('div', 'poster-fallback');
+    const badge = el('span', 'poster-fallback-badge', genreFallbackLabel(movie ? movie.genre : ''));
+    const year = el('span', 'poster-fallback-year', movie && movie.year ? String(movie.year) : '');
+    const title = el('h4', 'poster-fallback-title', movie ? movie.title : '');
+    cover.append(badge, year, title);
+    return cover;
+  }
+
   function setPoster(img, movie) {
     if (img.dataset.fallbackBound !== '1') {
       img.dataset.fallbackBound = '1';
       img.addEventListener('error', function () {
-        if (img.dataset.fallbackUsed !== '1') {
-          img.dataset.fallbackUsed = '1';
-          img.src = FALLBACK_POSTER;
+        if (img.dataset.fallbackUsed === '1') {
+          return;
+        }
+        img.dataset.fallbackUsed = '1';
+        img.classList.add('is-fallback');
+        const media = img.parentElement;
+        if (media) {
+          const existing = media.querySelector('.poster-fallback');
+          if (existing) {
+            existing.remove();
+          }
+          media.insertBefore(buildPosterFallback(movie), img);
         }
       });
     }
-    img.src = posterUrl(movie);
+    img.dataset.fallbackUsed = '';
+    const url = safeUrl(movie ? movie.poster_url : '') || '';
+    img.classList.toggle('is-fallback', !url);
+    const media = img.parentElement;
+    if (media) {
+      const existing = media.querySelector('.poster-fallback');
+      if (existing) {
+        existing.remove();
+      }
+    }
+    if (url) {
+      img.src = url;
+    } else if (media) {
+      media.insertBefore(buildPosterFallback(movie), img);
+    }
   }
 
   function pluralUk(n, forms) {

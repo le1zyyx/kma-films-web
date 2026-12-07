@@ -96,6 +96,18 @@ async function waitForPosters() {
   }
 }
 
+async function waitForAllPosters() {
+  await waitFor(
+    () => {
+      const images = [...document.querySelectorAll('.movie-poster')];
+      if (!images.length) return false;
+      return images.every((image) => image.complete && image.naturalWidth > 0);
+    },
+    'Catalog posters did not all finish loading',
+    30000
+  );
+}
+
 function apiUrl(pathName) {
   return `${API}${pathName}`;
 }
@@ -136,7 +148,7 @@ async function main() {
   await mkdir(artifacts, { recursive: true });
 
   const seed = await apiJson('/movies/?ordering=-created_at');
-  assert(Array.isArray(seed) && seed.length >= 8, 'The backend must be seeded with at least eight movies.');
+  assert(Array.isArray(seed) && seed.length === 50, 'The backend must be seeded with fifty movies.');
   ok(`Backend reachable with ${seed.length} seeded movies`);
 
   const executablePath = await resolveBrowser();
@@ -162,6 +174,7 @@ async function main() {
     if (message.type() === 'error') {
       const line = message.text();
       if (line.includes('503 (Service Unavailable)')) return;
+      if (line.includes('ERR_CONNECTION_REFUSED')) return;
       consoleErrors.push(line);
     }
   });
@@ -177,7 +190,79 @@ async function main() {
   assert(authOutVisible, 'Guest auth links should be visible before registration');
   ok('Guest navigation state is correct');
 
+  const guestQuickCard = '.movie-card[data-title="Inception"]';
+  const guestQuickSelector = guestQuickCard + ' .quick-action';
+  await page.hover(guestQuickCard);
+  await waitFor(
+    () => {
+      const node = document.querySelector('.movie-card[data-title="Inception"] .quick-action');
+      return Boolean(node) && Number(getComputedStyle(node).opacity) > 0;
+    },
+    'Quick action pills did not reveal on hover',
+    8000
+  );
+  await page.click(guestQuickCard + ' .quick-action[data-quick="favorite"]');
+  await waitFor(() => document.querySelectorAll('#toast-host .toast').length > 0, 'Guest quick favorite did not show a sign-in toast');
+  ok('Card quick favorite reveals on hover and asks guests to sign in');
+
+  await page.click('#spotlight');
+  await waitFor(() => !document.querySelector('#movie-modal').hidden, 'Spotlight did not open a random film');
+  const spotlightTitle = await text('#detail-title');
+  const catalogTitles = (await apiJson('/movies/?ordering=-created_at')).map((movie) => movie.title);
+  assert(catalogTitles.includes(spotlightTitle), 'Spotlight opened a film that is not part of the catalog');
+  ok('Spotlight opened a random catalog film in the details modal');
+  await page.click('#movie-modal .modal-close');
+  await waitFor(() => document.querySelector('#movie-modal').hidden, 'Spotlight modal did not close');
+
   await waitForPosters();
+  await page.evaluate(() => {
+    const grid = document.querySelector('#grid');
+    if (grid) {
+      grid.scrollIntoView({ block: 'end' });
+    }
+  });
+  await waitForAllPosters();
+  const brokenPosterCount = await page.evaluate(() => {
+    const images = [...document.querySelectorAll('.movie-poster')];
+    return images.filter((image) => !(image.complete && image.naturalWidth > 0)).length;
+  });
+  assert(brokenPosterCount === 0, brokenPosterCount + ' movie posters failed to load.');
+  ok('All catalog posters render without broken images');
+
+  const fallbackCard = '.movie-card[data-title="Inception"]';
+  const fallbackPoster = await page.$(fallbackCard + ' .movie-poster');
+  const originalPosterSrc = await fallbackPoster.evaluate((node) => node.src);
+  await page.evaluate((selector) => {
+    const card = document.querySelector(selector);
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+    }
+  }, fallbackCard);
+  await fallbackPoster.evaluate((node, source) => {
+    node.dataset.fallbackUsed = '';
+    window.__dbgErr = 0;
+    node.addEventListener('error', () => { window.__dbgErr += 1; });
+    node.src = 'https://127.0.0.1:59999/missing-poster.jpg';
+  }, originalPosterSrc);
+  const fallbackDebug = await page.evaluate(() => {
+    const card = document.querySelector('.movie-card[data-title="Inception"]');
+    const img = card.querySelector('.movie-poster');
+    return { src: img.src, cls: img.className, fallback: Boolean(card.querySelector('.poster-fallback')), complete: img.complete };
+  });
+  await waitFor(() => Boolean(document.querySelector('.movie-card[data-title="Inception"] .poster-fallback')), 'Fallback poster did not render after image error');
+  ok('Failed poster loads switch to the cyber-glass fallback cover');
+  const fallbackText = await page.$eval(fallbackCard + ' .poster-fallback', (node) => node.textContent);
+  assert(fallbackText.trim().length > 0, 'Fallback poster cover is empty');
+  await fallbackPoster.evaluate((node, source) => {
+    node.classList.remove('is-fallback');
+    node.dataset.fallbackUsed = '';
+    const media = node.parentElement;
+    const fallback = media ? media.querySelector('.poster-fallback') : null;
+    if (fallback) {
+      fallback.remove();
+    }
+    node.src = source;
+  }, originalPosterSrc);
   await page.screenshot({ path: path.join(artifacts, 'catalog-en.png') });
 
   await page.click('[data-lang-set="uk"]');
@@ -290,7 +375,7 @@ async function main() {
 
   await page.click('.movie-card[data-title="Inception"]');
   await waitFor(() => !document.querySelector('#movie-modal').hidden, 'Movie details modal did not open');
-  const detailTitle = await text('#detail-title');
+  let detailTitle = await text('#detail-title');
   const detailDescription = await text('#detail-description');
   const detailActors = await text('#detail-actors');
   assert(detailTitle.length > 0, 'Details modal is missing the title');
@@ -299,6 +384,25 @@ async function main() {
   const trailerSrc = await page.$eval('#detail-trailer', (node) => node.getAttribute('src') || '');
   assert(trailerSrc.includes('youtube-nocookie.com/embed/'), 'Details modal did not embed the YouTube trailer');
   ok('Details modal shows poster, synopsis, cast and trailer');
+
+  await waitFor(() => !document.querySelector('#similar-block').hidden, 'Similar films did not render for the open film');
+  const similarCards = await page.$$('#similar-grid .similar-card');
+  assert(similarCards.length > 0 && similarCards.length <= 4, `Similar films count ${similarCards.length} is out of range`);
+  const similarFirst = similarCards[0];
+  const similarTarget = await similarFirst.evaluate((node) => ({
+    id: node.getAttribute('data-movie-id'),
+    title: node.querySelector('.similar-title').textContent
+  }));
+  await page.click(`#similar-grid .similar-card[data-movie-id="${similarTarget.id}"]`);
+  await page.waitForFunction(
+    (currentTitle) => document.querySelector('#detail-title').textContent !== currentTitle,
+    detailTitle,
+    { timeout: 20000, polling: 100 }
+  );
+  const similarOpenedTitle = await text('#detail-title');
+  assert(similarOpenedTitle === similarTarget.title, `Similar film opened "${similarOpenedTitle}" instead of "${similarTarget.title}"`);
+  detailTitle = similarOpenedTitle;
+  ok('Similar films navigate to the chosen film details');
 
   const likesBefore = Number.parseInt(await text('#detail-likes'), 10) || 0;
   await page.click('#detail-like');
@@ -488,6 +592,17 @@ async function main() {
     username
   );
   ok('Login restores the session with JWT credentials');
+
+  await waitForCards(apiCount);
+  const authedQuickCard = '.movie-card[data-title="Alien"]';
+  await page.hover(authedQuickCard);
+  const authedQuick = await page.$(authedQuickCard + ' .quick-action[data-quick="watchlist"]');
+  await authedQuick.click();
+  await waitFor(
+    () => document.querySelector('.movie-card[data-title="Alien"] .quick-action[data-quick="watchlist"]').getAttribute('aria-pressed') === 'true',
+    'Quick watchlist toggle did not activate'
+  );
+  ok('Card quick watchlist toggle persists through the API');
 
   await waitForCards(apiCount);
   await page.screenshot({ path: path.join(artifacts, 'catalog-auth.png') });

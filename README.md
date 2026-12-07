@@ -9,7 +9,9 @@ KMA Films Web is a dependency-free static application built with semantic HTML, 
 The interface covers the full platform flow:
 
 - Public catalog with live server-side search, genre, release year and ordering controls.
-- Movie details dialog with poster fallback, synopsis, director, cast, rating and a YouTube trailer preview.
+- Curated fifty film catalog rendered from the live API with verified poster artwork and trailer links.
+- Compact Deep Space hero with the animated orbital graphic and a Spotlight randomizer that opens a random catalog film in the details dialog.
+- Movie details dialog with poster fallback, synopsis, director, cast, rating, similar films and a YouTube trailer preview.
 - JWT registration and login with automatic access token refresh.
 - Likes and dislikes with live counters.
 - Favorites and watchlist toggles available from every movie dialog.
@@ -39,8 +41,9 @@ The EN / UA toggle sits in the top navigation on every page. The selected langua
 - `?genre=` and `?year=` filters.
 - `?ordering=-rating`, `-year`, `-created_at` and `title` sort modes.
 - Debounced search, request sequencing to discard stale responses, URL synchronization and a reset action.
-- Poster fallback to `images/default-poster.jpg` on load errors.
+- The curated catalog ships fifty films with verified poster artwork and trailer links.
 - Skeleton placeholders during the first catalog request.
+- Card hover and focus quick actions for favorites and watchlist with guest sign-in feedback.
 
 ### Movie Dialog
 
@@ -48,9 +51,15 @@ The EN / UA toggle sits in the top navigation on every page. The selected langua
 - YouTube embed built only after host and video id validation, using `youtube-nocookie.com`.
 - Like and dislike actions with `aria-pressed` state and refreshed counters.
 - Favorite and watchlist toggles with immediate visual feedback.
+- Similar films section with up to four other catalog films sharing at least one genre, clickable to switch the dialog smoothly.
 - Live review list, posting form and author-only delete action.
 - Owner-only film deletion with a two-step confirmation.
 - Escape key, backdrop click and close button dismissal, plus body scroll locking.
+
+### Poster Fallback
+
+- When a film has no poster URL or the image fails to load, the dialog and cards swap in a styled cyber-glass cover built with safe DOM nodes.
+- The cover shows the genre badge, release year and title typography without any broken image icon.
 
 ### Film Submission
 
@@ -215,12 +224,14 @@ The flow verifies:
 3. Registration and navigation hydration.
 4. Live search, genre filter, year filter and title / rating sorting against the API response.
 5. Details dialog content and the YouTube trailer embed.
-6. Like, dislike, favorite and watchlist actions.
-7. Profile Favorites / Watchlist tabs and bio editing.
-8. OMDb auto-fill handling, including the disabled integration path.
-9. Film submission, malicious title and review payloads, review deletion and owner film deletion.
-10. Logout, token removal and login again.
-11. Mobile layout without horizontal overflow.
+6. Similar films navigation inside the details dialog.
+7. Like, dislike, favorite and watchlist actions, including card hover quick toggles and guest feedback.
+8. Poster fallback cover after a failing image load and zero broken catalog images.
+9. Profile Favorites / Watchlist tabs and bio editing.
+10. OMDb auto-fill handling, including the disabled integration path.
+11. Film submission, malicious title and review payloads, review deletion and owner film deletion.
+12. Logout, token removal and login again.
+13. Mobile layout without horizontal overflow.
 
 Screenshots are written to `tests/artifacts/` and are ignored by Git.
 

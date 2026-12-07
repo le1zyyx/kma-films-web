@@ -276,11 +276,50 @@ async function checkManifest() {
   }
 }
 
+async function checkHeroAndMedia() {
+  const home = await read('index.html');
+  if (home.includes('id="spotlight"')) {
+    pass('Spotlight button: index.html exposes the random pick control');
+  } else {
+    fail('Spotlight button: index.html does not expose the random pick control');
+  }
+  if (home.includes('id="similar-grid"')) {
+    pass('Similar films: index.html exposes the similar grid container');
+  } else {
+    fail('Similar films: index.html does not expose the similar grid container');
+  }
+
+  const script = await read('script.js');
+  if (script.includes('quickToggle') && script.includes("'/users/favorites/'") && script.includes("'/users/watchlist/'")) {
+    pass('Card quick actions: script.js wires the favorite and watchlist toggles');
+  } else {
+    fail('Card quick actions: script.js does not wire the favorite and watchlist toggles');
+  }
+
+  const core = await read('core.js');
+  if (core.includes('poster-fallback')) {
+    pass('Poster fallback: core.js builds the cyber-glass cover');
+  } else {
+    fail('Poster fallback: core.js does not build the cyber-glass cover');
+  }
+}
+
+async function checkCatalogCoverage() {
+  const e2e = await read('tests/e2e.mjs');
+  if (e2e.includes('seed.length === 50')) {
+    pass('Catalog: e2e expects the fifty movie seed');
+  } else {
+    fail('Catalog: e2e does not expect the fifty movie seed');
+  }
+}
+
 await checkSyntax();
 await checkPages();
 await checkXssSinks();
 await checkTranslations();
 await checkManifest();
+await checkHeroAndMedia();
+await checkCatalogCoverage();
 
 console.log('');
 passes.forEach((message) => console.log(`PASS  ${message}`));

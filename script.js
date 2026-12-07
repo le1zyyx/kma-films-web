@@ -181,7 +181,30 @@
     badge.setAttribute('aria-hidden', 'true');
     const hint = el('span', 'movie-open', t('catalog.details'));
 
-    media.append(img, badge, hint);
+    const quickActions = el('div', 'quick-actions');
+    const favoriteAction = el('button', 'quick-action', state.favorites.has(movie.id) ? '\u2713' : '\u2665');
+    favoriteAction.type = 'button';
+    favoriteAction.setAttribute('data-quick', 'favorite');
+    favoriteAction.setAttribute('data-movie-id', String(movie.id));
+    favoriteAction.setAttribute('aria-label', t('movie.favorite'));
+    favoriteAction.setAttribute('aria-pressed', state.favorites.has(movie.id) ? 'true' : 'false');
+    favoriteAction.addEventListener('click', function (event) {
+      event.stopPropagation();
+      quickToggle('favorites', movie, favoriteAction);
+    });
+    const watchlistAction = el('button', 'quick-action', state.watchlist.has(movie.id) ? '\u2713' : '+');
+    watchlistAction.type = 'button';
+    watchlistAction.setAttribute('data-quick', 'watchlist');
+    watchlistAction.setAttribute('data-movie-id', String(movie.id));
+    watchlistAction.setAttribute('aria-label', t('movie.watchlist'));
+    watchlistAction.setAttribute('aria-pressed', state.watchlist.has(movie.id) ? 'true' : 'false');
+    watchlistAction.addEventListener('click', function (event) {
+      event.stopPropagation();
+      quickToggle('watchlist', movie, watchlistAction);
+    });
+    quickActions.append(favoriteAction, watchlistAction);
+
+    media.append(quickActions, img, badge, hint);
 
     const body = el('div', 'movie-body');
     const head = el('div', 'movie-head');
@@ -462,11 +485,55 @@
     state.activeComments = [];
     fillDetail(movie);
     renderComments();
+    renderSimilar();
     openModal('movie-modal');
     if (session.getAccess() && !state.collectionsLoaded) {
       loadCollections();
     }
     loadComments(movie.id);
+  }
+
+  function renderSimilar() {
+    const block = byId('similar-block');
+    const grid = byId('similar-grid');
+    if (!block || !grid) {
+      return;
+    }
+    const movie = state.activeMovie;
+    const picks = [];
+    if (movie) {
+      const wanted = new Set(
+        splitGenres(movie.genre).map(function (genre) { return genre.trim().toLowerCase(); }).filter(Boolean)
+      );
+      state.movies.forEach(function (candidate) {
+        if (candidate.id === movie.id) {
+          return;
+        }
+        const shared = splitGenres(candidate.genre).some(function (genre) {
+          return wanted.has(genre.trim().toLowerCase());
+        });
+        if (shared) {
+          picks.push(candidate);
+        }
+      });
+    }
+    const items = picks.slice(0, 4);
+    grid.replaceChildren();
+    items.forEach(function (candidate) {
+      const row = el('button', 'similar-card');
+      row.type = 'button';
+      row.setAttribute('data-movie-id', String(candidate.id));
+      const title = el('span', 'similar-title', candidate.title);
+      const meta = el('span', 'similar-meta', String(candidate.year || '') + ' · ' + genreLabel(splitGenres(candidate.genre)[0] || candidate.genre));
+      const body = el('div', 'similar-body');
+      body.append(title, meta);
+      row.append(body);
+      row.addEventListener('click', function () {
+        openDetails(candidate);
+      });
+      grid.appendChild(row);
+    });
+    block.hidden = !items.length;
   }
 
   function resetDeleteButton() {
@@ -533,11 +600,7 @@
     }
   }
 
-  async function toggleCollection(kind, movie) {
-    if (!movie || !guardAuth()) return;
-    if (!state.collectionsLoaded) {
-      await loadCollections();
-    }
+  async function applyCollectionChange(kind, movie, button) {
     const isFavorite = kind === 'favorites';
     const set = isFavorite ? state.favorites : state.watchlist;
     const base = isFavorite ? '/users/favorites/' : '/users/watchlist/';
@@ -550,17 +613,33 @@
         await api(base, { method: 'POST', body: { movie_id: movie.id } });
         set.add(movie.id);
       }
-      updateDetailActions();
-      let key;
-      if (isFavorite) {
-        key = active ? 'movie.favorite.removed' : 'movie.favorite.added';
-      } else {
-        key = active ? 'movie.watchlist.removed' : 'movie.watchlist.added';
+      if (button) {
+        const saved = set.has(movie.id);
+        button.setAttribute('aria-pressed', saved ? 'true' : 'false');
+        button.textContent = kind === 'favorites' ? (saved ? '\u2713' : '\u2665') : (saved ? '\u2713' : '+');
       }
-      K.toast(t(key), 'success');
+      updateDetailActions();
+      K.toast(t(active ? (isFavorite ? 'movie.favorite.removed' : 'movie.watchlist.removed') : (isFavorite ? 'movie.favorite.added' : 'movie.watchlist.added')), 'success');
     } catch (error) {
       K.toast(error.message, 'error');
     }
+  }
+
+  async function toggleCollection(kind, movie) {
+    if (!movie || !guardAuth()) return;
+    if (!state.collectionsLoaded) {
+      await loadCollections();
+    }
+    await applyCollectionChange(kind, movie);
+  }
+
+  async function quickToggle(kind, movie, button) {
+    if (!movie) return;
+    if (!session.getAccess()) {
+      K.toast(t('auth.required'), 'info');
+      return;
+    }
+    await applyCollectionChange(kind, movie, button);
   }
 
   async function loadCollections() {
@@ -901,11 +980,28 @@
       if (state.activeMovie) {
         fillDetail(state.activeMovie);
         renderComments();
+        renderSimilar();
       }
     });
     document.addEventListener('kma:user', function (event) {
       state.user = event.detail && event.detail.user ? event.detail.user : session.getUser();
       syncAuthUi();
+    });
+  }
+
+  function bindSpotlight() {
+    const button = byId('spotlight');
+    if (!button) {
+      return;
+    }
+    button.addEventListener('click', function () {
+      if (!state.movies.length) {
+        K.toast(t('catalog.error.title'), 'info');
+        return;
+      }
+      const pool = state.movies.slice();
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      openDetails(pick);
     });
   }
 
@@ -916,6 +1012,7 @@
     bindAdd();
     bindDetail();
     bindLanguage();
+    bindSpotlight();
     state.user = session.getUser();
     if (session.getAccess()) {
       loadCollections();
