@@ -1,0 +1,16 @@
+{
+  "name": "kma-films-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Cyber-glass bilingual frontend for the KMA Films API.",
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 5500 --bind 127.0.0.1",
+    "check": "node tests/static-checks.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "parse5": "^8.1.1",
+    "puppeteer-core": "^26.0.0"
+  }
+}

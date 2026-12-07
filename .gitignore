@@ -1,8 +1,21 @@
-# IDE
-.idea/
-.vscode/
-*.swp
-
-# System
+# Operating system artifacts
 .DS_Store
 Thumbs.db
+
+# Editors and IDE metadata
+.vscode/
+.idea/
+*.swp
+
+# Dependencies
+node_modules/
+
+# Local environment and workspace files
+.env
+.env.*
+PROJECT_STATE.md
+.opencode/
+
+# Test output
+tests/artifacts/
+*.log
