@@ -1,30 +1,73 @@
-const API = `${window.API_BASE}/token/`;
-const loginForm = document.getElementById('login-form');
-const loginError = document.getElementById('login-error');
+(function () {
+  'use strict';
 
-loginForm.addEventListener('submit', async e => {
-  e.preventDefault();
-  loginError.textContent = '';
-  const data = Object.fromEntries(new FormData(loginForm).entries());
-  try {
-    const res = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: data.username,
-        password: data.password
-      })
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      loginError.textContent = err.detail || 'Помилка логіну';
-      return;
+  const K = window.KMA;
+  const form = document.getElementById('login-form');
+  const errorBox = document.getElementById('auth-error');
+  const submit = document.getElementById('auth-submit');
+  const next = K.safeNext(new URLSearchParams(window.location.search).get('next'));
+
+  function setError(message) {
+    if (errorBox) {
+      errorBox.textContent = message;
     }
-    const result = await res.json();
-    sessionStorage.setItem('token', result.access);
-    sessionStorage.setItem('username', data.username);
-    window.location.href = 'index.html';
-  } catch {
-    loginError.textContent = 'Сервер недоступний';
   }
-});
+
+  function setBusy(busy) {
+    if (!submit) return;
+    submit.disabled = busy;
+    if (busy) {
+      submit.setAttribute('aria-busy', 'true');
+      submit.textContent = K.t('auth.loading');
+    } else {
+      submit.removeAttribute('aria-busy');
+      submit.textContent = K.t('auth.login.submit');
+    }
+  }
+
+  if (form) {
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      setError('');
+      const data = new FormData(form);
+      const username = String(data.get('username') || '').trim();
+      const password = String(data.get('password') || '');
+      if (!username || !password) {
+        setError(K.t('auth.error.required'));
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const tokens = await K.api('/auth/login/', {
+          method: 'POST',
+          auth: false,
+          body: { username: username, password: password }
+        });
+        K.session.setTokens(tokens);
+        let user = null;
+        try {
+          user = await K.api('/users/profile/');
+          K.session.setUser(user);
+        } catch (profileError) {
+          /* The token is valid; the nav hydrates the profile on the next page. */
+        }
+        K.flash('auth.loggedIn', 'success');
+        window.location.href = next;
+      } catch (error) {
+        if (error.status === 401) {
+          setError(K.t('auth.invalid'));
+        } else {
+          setError(error.message || K.t('auth.error.generic'));
+        }
+        setBusy(false);
+      }
+    });
+  }
+
+  document.addEventListener('kma:lang', function () {
+    if (!submit || submit.getAttribute('aria-busy') !== 'true') {
+      if (submit) submit.textContent = K.t('auth.login.submit');
+    }
+  });
+})();

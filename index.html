@@ -1,82 +1,329 @@
 <!doctype html>
-<html lang="uk">
+<html lang="en">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>KMA Films — Catalog</title>
-  <link rel="stylesheet" href="styles.css"/>
-  <link rel="icon" href="images/default-poster.jpg"/>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KMA Films deep space catalog: browse, filter, review and save films.">
+  <meta name="theme-color" content="#06080F">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src http://127.0.0.1:8000 http://localhost:8000; form-action 'self'; font-src 'self'">
+  <title>KMA Films | Deep Space Cinema</title>
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <header class="nav">
-    <a href="index.html" class="brand">KMA<span>Films</span></a>
-    <nav class="menu" id="top-menu"></nav>
+<body data-page="catalog">
+  <a class="skip-link" href="#main" data-i18n="a11y.skip"></a>
+
+  <header class="site-header">
+    <div class="shell nav-shell">
+      <a class="brand" href="index.html" aria-label="KMA Films">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="11" stroke="url(#brandGradient)" stroke-width="1.5"/>
+            <ellipse cx="16" cy="16" rx="15" ry="6" stroke="url(#brandGradient)" stroke-width="1" transform="rotate(-28 16 16)"/>
+            <circle cx="24" cy="9" r="2" fill="#00E5FF"/>
+            <defs>
+              <linearGradient id="brandGradient" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00E5FF"/>
+                <stop offset="1" stop-color="#7C3AED"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">KMA<span>Films</span></span>
+      </a>
+
+      <nav class="site-nav" data-i18n-aria="a11y.main">
+        <a class="nav-link" href="index.html" data-nav="catalog" data-i18n="nav.catalog"></a>
+        <button class="nav-link" type="button" data-action="open-add" data-auth="in" hidden data-i18n="nav.add"></button>
+        <a class="nav-link" href="profile.html" data-nav="profile" data-auth="in" hidden data-i18n="nav.profile"></a>
+        <a class="nav-link" href="login.html" data-auth="out" data-i18n="nav.login"></a>
+        <a class="nav-cta" href="register.html" data-auth="out" data-i18n="nav.register"></a>
+        <a class="nav-user" href="profile.html" data-auth="in" data-nav-username hidden></a>
+        <button class="nav-link" type="button" data-action="logout" data-auth="in" hidden data-i18n="nav.logout"></button>
+      </nav>
+
+      <div class="lang-toggle" role="group" data-i18n-aria="a11y.language">
+        <button type="button" data-lang-set="en">EN</button>
+        <button type="button" data-lang-set="uk">UA</button>
+      </div>
+    </div>
   </header>
-  <section class="toolbar">
-    <input id="search" type="text" placeholder="Пошук..."/>
-    <select id="genre">
-      <option value="">Всі жанри</option>
-      <option>Action</option><option>Adventure</option><option>Drama</option>
-      <option>Comedy</option><option>Crime</option><option>Romance</option>
-      <option>Fantasy</option><option>Sci-Fi</option><option>Thriller</option>
-    </select>
-    <button id="reload" class="btn">Оновити</button>
-  </section>
-  <main id="grid" class="grid"></main>
-  <div id="modal" class="modal hidden">
-    <div class="modal-box">
-      <h3>Додати фільм</h3>
-      <form id="add-form">
-        <div class="field"><label>Назва</label><input name="title" required/></div>
-        <div class="field"><label>Опис</label><textarea name="description" rows="3"></textarea></div>
-        <div class="row">
-          <div class="field"><label>Режисер</label><input name="director"/></div>
-          <div class="field"><label>Рік</label><input name="year" type="number" min="1888" max="2100"/></div>
-          <div class="field"><label>Рейтинг</label><input name="rating" type="number" step="0.1" min="0" max="10"/></div>
+
+  <main id="main" class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="index.kicker"></p>
+        <h1 data-i18n="index.title"></h1>
+        <p class="hero-sub" data-i18n="index.subtitle"></p>
+        <div class="hero-stats">
+          <div class="stat">
+            <strong id="stat-films">0</strong>
+            <span data-i18n="index.stat.films"></span>
+          </div>
+          <div class="stat">
+            <strong id="stat-genres">0</strong>
+            <span data-i18n="index.stat.genres"></span>
+          </div>
+          <div class="signal-chip" data-i18n-aria="index.liveAria">
+            <span class="pulse" aria-hidden="true"></span>
+            <span data-i18n="index.live"></span>
+          </div>
         </div>
-        <div class="row">
-          <div class="field"><label>Країна</label><input name="country"/></div>
-          <div class="field"><label>Жанр</label><input name="genre" placeholder="Action,Drama"/></div>
+      </div>
+      <div class="hero-orbit" aria-hidden="true">
+        <span class="orbit orbit-a"></span>
+        <span class="orbit orbit-b"></span>
+        <span class="orbit-core"></span>
+      </div>
+    </section>
+
+    <section class="toolbar glass" data-i18n-aria="a11y.filters">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/>
+          <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="search" autocomplete="off" data-i18n-placeholder="filters.search" data-i18n-aria="filters.searchAria">
+      </label>
+
+      <select id="genre" class="select-field" data-i18n-aria="filters.genre">
+        <option value="" data-i18n="filters.genre"></option>
+        <option value="Action" data-i18n="genre.action"></option>
+        <option value="Adventure" data-i18n="genre.adventure"></option>
+        <option value="Animation" data-i18n="genre.animation"></option>
+        <option value="Comedy" data-i18n="genre.comedy"></option>
+        <option value="Crime" data-i18n="genre.crime"></option>
+        <option value="Documentary" data-i18n="genre.documentary"></option>
+        <option value="Drama" data-i18n="genre.drama"></option>
+        <option value="Family" data-i18n="genre.family"></option>
+        <option value="Fantasy" data-i18n="genre.fantasy"></option>
+        <option value="History" data-i18n="genre.history"></option>
+        <option value="Horror" data-i18n="genre.horror"></option>
+        <option value="Mystery" data-i18n="genre.mystery"></option>
+        <option value="Romance" data-i18n="genre.romance"></option>
+        <option value="Sci-Fi" data-i18n="genre.sci-fi"></option>
+        <option value="Thriller" data-i18n="genre.thriller"></option>
+        <option value="War" data-i18n="genre.war"></option>
+        <option value="Western" data-i18n="genre.western"></option>
+        <option value="Music" data-i18n="genre.music"></option>
+      </select>
+
+      <input id="year" class="year-field" type="number" min="1888" max="2100" step="1" inputmode="numeric" data-i18n-placeholder="filters.year" data-i18n-aria="filters.yearAria">
+
+      <select id="ordering" class="select-field" data-i18n-aria="filters.sortAria">
+        <option value="-created_at" data-i18n="filters.sort.newest"></option>
+        <option value="-rating" data-i18n="filters.sort.rating"></option>
+        <option value="-year" data-i18n="filters.sort.year"></option>
+        <option value="title" data-i18n="filters.sort.title"></option>
+      </select>
+
+      <button id="reset" class="btn ghost" type="button" data-i18n="filters.reset"></button>
+    </section>
+
+    <div class="catalog-status">
+      <p id="results-count" class="results-count" aria-live="polite"></p>
+      <span class="signal-chip small">
+        <span class="pulse" aria-hidden="true"></span>
+        <span data-i18n="index.live"></span>
+      </span>
+    </div>
+
+    <section class="movie-grid" id="grid" aria-live="polite"></section>
+
+    <div id="empty-state" class="empty-state glass" hidden>
+      <div class="empty-orb" aria-hidden="true"></div>
+      <h2 data-i18n="catalog.empty.title"></h2>
+      <p data-i18n="catalog.empty.hint"></p>
+      <button id="empty-reset" class="btn ghost" type="button" data-i18n="filters.reset"></button>
+    </div>
+
+    <div id="error-state" class="empty-state glass" hidden>
+      <div class="empty-orb error" aria-hidden="true"></div>
+      <h2 data-i18n="catalog.error.title"></h2>
+      <p id="error-message"></p>
+      <button id="retry" class="btn ghost" type="button" data-i18n="catalog.retry"></button>
+    </div>
+  </main>
+
+  <footer class="site-footer shell">
+    <span>KMA Films</span>
+    <p data-i18n="footer.note"></p>
+    <a href="https://github.com/le1zyyx/kma-films-api" target="_blank" rel="noopener noreferrer" data-i18n="footer.api"></a>
+  </footer>
+
+  <div class="modal" id="movie-modal" hidden>
+    <div class="modal-backdrop" data-close="movie-modal"></div>
+    <section class="modal-panel detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="icon-btn modal-close" type="button" data-close="movie-modal" data-i18n-aria="movie.close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="detail-scroll">
+        <div class="detail-hero">
+          <div class="detail-poster-wrap">
+            <img id="detail-poster" class="detail-poster" alt="">
+            <span id="detail-rating" class="rating-badge"></span>
+          </div>
+          <div class="detail-main">
+            <p id="detail-genres" class="eyebrow"></p>
+            <h2 id="detail-title"></h2>
+            <div class="detail-facts">
+              <span id="detail-year"></span>
+              <span id="detail-country"></span>
+              <span class="detail-director"><span data-i18n="movie.director"></span>: <strong id="detail-director"></strong></span>
+            </div>
+
+            <div class="detail-actions">
+              <button id="detail-like" class="action-btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21V9l5-7 1.6 1.2c.4.3.6.8.6 1.3V9h5.2a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18 21H7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 21h4V9H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <span data-i18n="movie.like"></span>
+              </button>
+              <button id="detail-dislike" class="action-btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21V9l5-7 1.6 1.2c.4.3.6.8.6 1.3V9h5.2a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18 21H7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 21h4V9H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <span data-i18n="movie.dislike"></span>
+              </button>
+              <button id="detail-favorite" class="action-btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <span data-i18n="movie.favorite"></span>
+              </button>
+              <button id="detail-watchlist" class="action-btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4V4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <span data-i18n="movie.watchlist"></span>
+              </button>
+            </div>
+
+            <div class="vote-summary">
+              <span id="detail-likes">0</span>
+              <span id="detail-dislikes">0</span>
+            </div>
+          </div>
         </div>
-        <div class="actions">
-          <button type="button" id="close-modal" class="btn ghost">Закрити</button>
-          <button type="submit" class="btn">Зберегти</button>
+
+        <div class="detail-grid">
+          <article>
+            <h3 data-i18n="movie.synopsis"></h3>
+            <p id="detail-description"></p>
+          </article>
+          <article>
+            <h3 data-i18n="movie.cast"></h3>
+            <p id="detail-actors"></p>
+          </article>
+        </div>
+
+        <section class="trailer-block" id="trailer-block" hidden>
+          <h3 data-i18n="movie.trailer"></h3>
+          <div class="trailer-frame">
+            <iframe id="detail-trailer" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-i18n-title="movie.trailerTitle"></iframe>
+          </div>
+        </section>
+
+        <section class="comments-section" aria-labelledby="comments-title">
+          <div class="section-head">
+            <h3 id="comments-title" data-i18n="comments.title"></h3>
+            <span id="comments-count"></span>
+          </div>
+          <p id="comment-login" class="muted" data-i18n="comments.login" hidden></p>
+          <form id="comment-form" class="comment-form" hidden>
+            <textarea id="comment-body" rows="3" maxlength="2000" required data-i18n-placeholder="comments.placeholder"></textarea>
+            <div class="comment-form-foot">
+              <span id="comment-error" class="form-error" role="alert"></span>
+              <button type="submit" class="btn small" data-i18n="comments.submit"></button>
+            </div>
+          </form>
+          <div id="comments-list" class="comment-list"></div>
+        </section>
+      </div>
+
+      <div class="detail-footer" id="movie-owner-actions" hidden>
+        <button id="delete-movie" class="btn danger ghost" type="button" data-i18n="card.delete"></button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="add-modal" hidden>
+    <div class="modal-backdrop" data-close="add-modal"></div>
+    <section class="modal-panel form-panel" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <button class="icon-btn modal-close" type="button" data-close="add-modal" data-i18n-aria="add.cancel">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <header class="modal-head">
+        <p class="eyebrow" data-i18n="add.kicker"></p>
+        <h2 id="add-title" data-i18n="add.title"></h2>
+        <p class="muted" data-i18n="add.subtitle"></p>
+      </header>
+
+      <form id="add-form" class="add-form">
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="add-title-input" data-i18n="add.field.title"></label>
+            <div class="input-row">
+              <input id="add-title-input" name="title" maxlength="200" required autocomplete="off">
+              <button id="omdb-fill" class="btn ghost small" type="button" data-i18n="add.autofill"></button>
+            </div>
+            <p class="hint" data-i18n="add.autofillHint"></p>
+          </div>
+
+          <div class="field field-full">
+            <label for="add-description" data-i18n="add.field.description"></label>
+            <textarea id="add-description" name="description" rows="3" maxlength="4000"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="add-director" data-i18n="add.field.director"></label>
+            <input id="add-director" name="director" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="add-year" data-i18n="add.field.year"></label>
+            <input id="add-year" name="year" type="number" min="1888" max="2100" step="1" required>
+          </div>
+          <div class="field">
+            <label for="add-rating" data-i18n="add.field.rating"></label>
+            <input id="add-rating" name="rating" type="number" min="0" max="10" step="0.1" required>
+          </div>
+
+          <div class="field">
+            <label for="add-country" data-i18n="add.field.country"></label>
+            <input id="add-country" name="country" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="add-genre" data-i18n="add.field.genre"></label>
+            <input id="add-genre" name="genre" maxlength="120" data-i18n-placeholder="add.genrePlaceholder" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="add-actors" data-i18n="add.field.actors"></label>
+            <input id="add-actors" name="actors" maxlength="300" autocomplete="off">
+          </div>
+
+          <div class="field field-full">
+            <label for="add-poster" data-i18n="add.field.poster"></label>
+            <input id="add-poster" name="poster_url" type="url" maxlength="500" placeholder="https://..." autocomplete="off">
+          </div>
+          <div class="field field-full">
+            <label for="add-trailer" data-i18n="add.field.trailer"></label>
+            <input id="add-trailer" name="trailer_url" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+          </div>
+        </div>
+
+        <p id="add-error" class="form-error" role="alert"></p>
+
+        <div class="modal-actions">
+          <button class="btn ghost" type="button" data-close="add-modal" data-i18n="add.cancel"></button>
+          <button id="add-submit" class="btn" type="submit" data-i18n="add.save"></button>
         </div>
       </form>
-    </div>
+    </section>
   </div>
+
+  <div id="toast-host" class="toast-host" role="status" aria-live="polite"></div>
+
+  <script src="core.js"></script>
   <script src="script.js"></script>
-  <script>
-    function updateHeaderNav() {
-      const menu = document.getElementById('top-menu');
-      const token = sessionStorage.getItem('token');
-      if (token) {
-        let username = sessionStorage.getItem('username') || "Мій профіль";
-        menu.innerHTML = `
-          <a href="index.html" class="active">Каталог</a>
-          <a href="#" id="open-add">Додати</a>
-          <a href="profile.html">${username}</a>
-          <button id="logout-btn" class="btn ghost" style="margin-left:16px;">Вийти</button>
-        `;
-        setTimeout(() => {
-          document.getElementById('logout-btn').onclick = function() {
-            sessionStorage.clear();
-            localStorage.clear();
-            location.href = 'login.html';
-          };
-          const addBtn = document.getElementById('open-add');
-          if (addBtn) addBtn.onclick = () =>
-            document.getElementById('modal').classList.remove("hidden");
-        }, 0);
-      } else {
-        menu.innerHTML = `
-          <a href="index.html" class="active">Каталог</a>
-          <a href="login.html">Вхід</a>
-          <a href="register.html">Реєстрація</a>
-        `;
-      }
-    }
-    document.addEventListener('DOMContentLoaded', updateHeaderNav);
-  </script>
 </body>
 </html>
